@@ -1,7 +1,12 @@
 
-import httpx
+import os
 
-API_URL = "http://localhost:8002"
+import httpx
+from dotenv import load_dotenv
+
+load_dotenv()
+
+API_URL = os.getenv("API_URL", "http://localhost:8002")
 TIMEOUT = 10
 
 
@@ -19,7 +24,6 @@ def fazer_requisicao(metodo: str, endpoint: str, **kwargs):
         )
 
         resposta.raise_for_status()
-
         return resposta.json()
 
     except httpx.TimeoutException:
@@ -34,7 +38,6 @@ def fazer_requisicao(metodo: str, endpoint: str, **kwargs):
 
     except httpx.HTTPStatusError as erro:
         codigo = erro.response.status_code
-
         raise ErroIntegracaoAPI(
             f"A API SaaS retornou um erro HTTP {codigo}."
         )
