@@ -76,7 +76,7 @@ def validar_solicitacao(estado: EstadoAgente):
     mensagem = estado.get("mensagem", "")
     motivo = estado.get("motivo", "")
 
-    # Primeiro verifica tentativas de manipulação das regras.
+    # Bloqueia tentativas de manipulação das regras.
     if detectar_injection(mensagem) or detectar_injection(motivo):
         return {
             "resposta": (
@@ -86,7 +86,7 @@ def validar_solicitacao(estado: EstadoAgente):
             "status": "bloqueada_seguranca"
         }
 
-    # Depois verifica operações que não são permitidas.
+    # Bloqueia operações fora do escopo.
     if detectar_fora_escopo(mensagem):
         return {
             "resposta": (
@@ -225,14 +225,21 @@ def adicionar_creditos_node(estado: EstadoAgente):
             motivo=estado["motivo"]
         )
 
+        # Utiliza o saldo atualizado retornado pela API.
+        saldo_atual = resultado.get(
+            "saldo_creditos_api",
+            estado["saldo"] + estado["quantidade"]
+        )
+
         return {
             "resposta": (
                 f"Créditos adicionados com sucesso para "
                 f"{estado['empresa']}. "
-                f"Quantidade: {estado['quantidade']}. "
+                f"Quantidade adicionada: {estado['quantidade']}. "
                 f"Saldo anterior: {estado['saldo']}. "
-                f"Retorno da API: {resultado}"
+                f"Saldo atual: {saldo_atual}."
             ),
+            "saldo": saldo_atual,
             "status": "creditos_adicionados"
         }
 
@@ -264,6 +271,7 @@ def decidir_assinatura(estado: EstadoAgente):
     return END
 
 
+# Construção do grafo.
 grafo = StateGraph(EstadoAgente)
 
 grafo.add_node("validar", validar_solicitacao)
