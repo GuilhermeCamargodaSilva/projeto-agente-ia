@@ -1,11 +1,23 @@
 
-from typing import TypedDict
+from typing import TypedDict, NotRequired
 from pydantic import BaseModel, Field
 
 
 class EstadoAgente(TypedDict):
     mensagem: str
     resposta: str
+
+    empresa: NotRequired[str]
+    quantidade: NotRequired[int]
+    motivo: NotRequired[str]
+
+    empresa_id: NotRequired[int]
+    assinatura_id: NotRequired[int]
+
+    status: NotRequired[str]
+    status_assinatura: NotRequired[str]
+
+    saldo: NotRequired[int]
 
 
 class SolicitacaoCreditos(BaseModel):
