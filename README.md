@@ -459,7 +459,29 @@ Os commits foram organizados para registrar a evolução da estrutura, ferrament
 - Adicionar logs estruturados e monitoramento das operações.
 - Avaliar modelos locais maiores, conforme a capacidade de hardware disponível.
 
-## 16. Considerações finais
+## 16. Evidências dos cenários de teste
+
+As capturas abaixo demonstram o comportamento do agente nos principais cenários:
+
+### Cenário 1 — Execução dos testes automatizados
+
+Os três testes automatizados foram executados com sucesso, validando assinatura ativa, assinatura inativa e limite máximo de créditos.
+
+![Testes automatizados](evidencias/evidencia_testes_sucesso.png)
+
+### Cenário 2 — Indisponibilidade da API
+
+Foi simulada uma falha de conexão com a API SaaS. O agente identificou a falha e apresentou uma mensagem de erro de integração.
+
+![API indisponível](evidencias/evidencia_api_indisponivel.png)
+
+### Cenário 3 — Solicitação fora do escopo
+
+Foi enviada uma solicitação de cancelamento de assinatura. O agente recusou a operação, respeitando os limites definidos para sua atuação.
+
+![Regra de escopo](evidencias/evidencia_regra_violada.png)
+
+## 17. Considerações finais
 
 O projeto aplica conceitos de Python, engenharia de prompt, integração entre APIs, validação com Pydantic, ferramentas LangChain, orquestração com LangGraph, exposição de serviços com FastAPI e testes automatizados.
 
