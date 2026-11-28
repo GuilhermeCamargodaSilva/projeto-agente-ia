@@ -1,8 +1,8 @@
-#  Agente de IA para Gestão de Créditos SaaS
+# Agente de IA para Gestão de Créditos SaaS
 
 ## Repositório
 
-**GitHub:** [GuilhermeCamargodaSilva/projeto-agente-ia](https://github.com/GuilhermeCamargodaSilva/projeto-agente-ia)
+**GitHub:** https://github.com/GuilhermeCamargodaSilva/projeto-agente-ia
 
 O código-fonte, a documentação e o histórico de desenvolvimento estão disponíveis neste repositório.
 
@@ -12,22 +12,22 @@ O código-fonte, a documentação e o histórico de desenvolvimento estão dispo
 
 Este projeto foi desenvolvido como atividade prática do curso SCTech – Trilha de Inteligência Artificial.
 
-A solução consiste em um agente automatizado para gerenciamento de solicitações de créditos adicionais em uma plataforma SaaS.
+A solução consiste em um agente automatizado para processar solicitações de créditos adicionais em uma plataforma SaaS. O agente recebe os dados da solicitação, identifica a empresa, consulta sua assinatura e verifica as regras de negócio antes de solicitar a concessão dos créditos.
 
-O agente recebe uma solicitação, identifica a empresa, consulta sua assinatura e verifica as regras de negócio antes de permitir a concessão de créditos adicionais.
+O fluxo é organizado com **LangGraph**, as ferramentas de integração utilizam **LangChain**, e o **FastAPI** disponibiliza o agente por meio de uma API REST.
 
-O processamento é organizado por meio de um fluxo desenvolvido com **LangGraph**, enquanto o **FastAPI** disponibiliza o agente por meio de uma API REST.
+A comunicação com a plataforma SaaS é realizada por requisições HTTP utilizando HTTPX.
 
-A comunicação com a plataforma SaaS é realizada por requisições HTTP, utilizando a biblioteca HTTPX.
+> **Escopo atual:** o fluxo implementado utiliza validações e decisões determinísticas. O Ollama está disponível no ambiente de desenvolvimento, mas um modelo de linguagem não participa atualmente das decisões nem do processamento da solicitação.
 
 ## 2. Objetivos do projeto
 
 - Identificar empresas cadastradas na plataforma SaaS.
 - Consultar as assinaturas vinculadas a cada empresa.
 - Verificar a situação da assinatura.
-- Validar o saldo atual de créditos.
+- Validar se o saldo atual de créditos é positivo.
 - Respeitar o limite máximo de 3.000 créditos por operação.
-- Realizar a concessão de créditos quando todas as condições forem atendidas.
+- Solicitar a concessão de créditos quando todas as condições forem atendidas.
 - Bloquear solicitações que não pertencem ao escopo do agente.
 - Identificar padrões conhecidos de tentativa de manipulação das instruções.
 - Tratar falhas de comunicação com a API externa.
@@ -37,81 +37,83 @@ A comunicação com a plataforma SaaS é realizada por requisições HTTP, utili
 
 | Tecnologia | Finalidade |
 |---|---|
-| Python 3.12 | Linguagem principal do projeto |
+| Python 3.12 | Linguagem principal |
 | LangGraph | Construção e gerenciamento do fluxo do agente |
-| LangChain Core | Componentes do ecossistema LangChain |
+| LangChain Core | Implementação das ferramentas com `@tool` |
 | FastAPI | Criação da API REST |
 | Pydantic | Validação e estruturação dos dados |
 | HTTPX | Comunicação com a API SaaS |
-| python-dotenv | Carregamento das variáveis de ambiente |
+| python-dotenv | Carregamento de variáveis de ambiente |
 | Pytest | Testes automatizados |
-| Ollama | Ambiente local disponível para execução de modelos de linguagem |
-| Git e GitHub | Versionamento e gerenciamento do código |
-
-**Observação sobre o modelo de linguagem:** a versão atual do fluxo implementa validações e decisões determinísticas por meio de regras de negócio e nós do LangGraph. Embora o ambiente tenha suporte ao Ollama, um modelo de linguagem não participa atualmente das decisões de concessão de créditos.
+| Ollama | Ambiente local disponível para modelos de linguagem; não utilizado pelo fluxo atual |
+| Git e GitHub | Versionamento e armazenamento do código |
 
 ## 4. Arquitetura do projeto
 
-O projeto foi organizado em módulos para separar as responsabilidades e facilitar a manutenção.
+O projeto foi organizado em módulos para separar responsabilidades e facilitar a manutenção.
 
 ### Estrutura de diretórios
 
 ```text
 projeto-agente-ia/
-│
 ├── app/
 │   ├── __init__.py
 │   ├── main.py
 │   ├── agent.py
 │   ├── tools.py
 │   └── schemas.py
-│
 ├── tests/
 │   └── test_agent.py
-│
-├── .env
 ├── .env.example
 ├── .gitignore
 ├── requirements.txt
 └── README.md
 ```
 
+O arquivo `.env` é criado localmente pelo desenvolvedor e não deve ser enviado ao GitHub.
+
 ### Responsabilidade dos módulos
 
 **`main.py`**
 - Inicializa a aplicação FastAPI.
 - Disponibiliza os endpoints.
-- Recebe as solicitações.
-- Retorna as respostas estruturadas.
+- Recebe e valida os dados da solicitação.
+- Invoca o agente com limite de execução.
+- Retorna respostas estruturadas.
 
 **`agent.py`**
 - Implementa o fluxo utilizando LangGraph.
-- Executa as validações.
-- Controla as decisões e os caminhos do agente.
-- Gerencia a consulta de empresas e assinaturas.
+- Organiza o processamento em nós especializados.
+- Controla decisões por meio de arestas condicionais.
+- Gerencia o estado tipado do agente.
+- Mantém o histórico de execução no campo `messages`.
+- Contabiliza os nós executados no campo `iteracoes`.
+- Aplica validações de negócio e verificações de segurança.
 - Encaminha solicitações aprovadas para a concessão de créditos.
 
 **`tools.py`**
 - Centraliza a comunicação com a API SaaS.
-- Consulta empresas.
-- Consulta assinaturas.
-- Realiza a solicitação de créditos adicionais.
+- Implementa ferramentas com o decorador `@tool` do LangChain.
+- Define schemas Pydantic para validar os parâmetros das ferramentas.
+- Consulta empresas e assinaturas.
+- Solicita a adição de créditos.
 - Carrega configurações por variáveis de ambiente.
 - Trata erros de comunicação HTTP.
 
 **`schemas.py`**
 - Define o estado tipado utilizado pelo agente.
-- Define os modelos de entrada com Pydantic.
+- Define os modelos Pydantic de entrada.
 - Estabelece limites e validações dos dados recebidos.
 
 **`tests/test_agent.py`**
 - Contém os testes automatizados.
-- Simula respostas da API externa.
-- Verifica diferentes cenários de processamento.
+- Simula as ferramentas e respostas da API externa.
+- Verifica cenários de assinatura ativa, assinatura inativa e quantidade acima do limite.
+- Evita alterações reais no banco de dados durante os testes.
 
 ## 5. Fluxo de funcionamento do agente
 
-O processamento é organizado em etapas, utilizando nós e decisões condicionais do LangGraph.
+O processamento é organizado em nós e decisões condicionais do LangGraph.
 
 ```mermaid
 flowchart TD
@@ -135,15 +137,40 @@ flowchart TD
 
 ### Etapas do processamento
 
-1. **Recebimento:** o agente recebe os dados da solicitação.
-2. **Validação:** verifica os campos obrigatórios, os limites e padrões conhecidos de solicitações maliciosas.
-3. **Identificação da empresa:** consulta a API SaaS para localizar a empresa solicitante.
+1. **Recebimento:** o FastAPI recebe os dados da solicitação.
+2. **Validação:** verifica campos obrigatórios, limites e padrões conhecidos de solicitações maliciosas.
+3. **Identificação da empresa:** consulta a API SaaS para localizar a empresa.
 4. **Consulta da assinatura:** verifica a assinatura vinculada à empresa.
-5. **Validação das regras:** verifica o status da assinatura e o saldo disponível.
-6. **Concessão:** se todas as condições forem atendidas, solicita a adição dos créditos.
-7. **Resposta:** retorna o resultado do processamento e, em caso de sucesso, o saldo atualizado.
+5. **Validação das regras:** verifica se a assinatura está ativa e se o saldo é positivo.
+6. **Concessão:** se as condições forem atendidas, solicita a adição dos créditos à API SaaS.
+7. **Resposta:** retorna o resultado e, em caso de sucesso, o saldo atualizado.
 
-## 6. Regras de negócio
+### Estado e controle de execução
+
+O estado tipado (`EstadoAgente`) mantém os dados operacionais da solicitação, incluindo empresa, quantidade, motivo, identificadores, status e saldo.
+
+Também contém:
+
+- `messages`: histórico dos resultados produzidos pelos nós durante a execução.
+- `iteracoes`: contador de nós executados no fluxo.
+
+A chamada do grafo utiliza `recursion_limit=10` como limite de segurança para a execução.
+
+## 6. Ferramentas LangChain
+
+As funções de integração em `tools.py` são expostas como ferramentas por meio do decorador `@tool`.
+
+| Ferramenta | Finalidade | Entrada validada |
+|---|---|---|
+| `consultar_empresas` | Consulta empresas pelo nome | `ConsultarEmpresasInput` |
+| `consultar_assinatura` | Consulta assinaturas de uma empresa | `ConsultarAssinaturaInput` |
+| `adicionar_creditos` | Solicita créditos para uma assinatura | `AdicionarCreditosInput` |
+
+Os schemas utilizam Pydantic para validar os parâmetros. A ferramenta de concessão limita a quantidade a valores entre 1 e 3.000 créditos.
+
+O LangGraph invoca as ferramentas por meio de `.invoke()`. Nos testes automatizados, ferramentas simuladas reproduzem essa interface, sem chamar a API real.
+
+## 7. Regras de negócio
 
 | Regra | Comportamento esperado |
 |---|---|
@@ -159,11 +186,11 @@ flowchart TD
 | Cancelamento de assinatura | Bloquear por estar fora do escopo |
 | Solicitação de estorno | Bloquear por estar fora do escopo |
 
-A concessão somente é realizada quando a solicitação passa pelas validações implementadas.
+A concessão somente é solicitada quando a solicitação passa pelas validações implementadas.
 
-## 7. Segurança e tratamento de erros
+## 8. Segurança e tratamento de erros
 
-Foram implementadas medidas para reduzir falhas e impedir operações não autorizadas pelo escopo funcional do agente.
+Foram implementadas medidas para reduzir falhas e impedir operações fora do escopo funcional do agente.
 
 ### Validação de segurança
 
@@ -177,18 +204,18 @@ A identificação de prompt injection utiliza padrões de texto e expressões re
 
 ### Tratamento de erros da API
 
-A integração utiliza tratamento de exceções para situações como:
+A integração trata situações como:
 
 - Falha de conexão com a API SaaS.
 - Tempo limite de resposta excedido.
 - Erros de resposta HTTP.
 - Respostas inválidas da API externa.
 
-Esses tratamentos permitem retornar mensagens controladas em vez de expor diretamente erros internos ao usuário.
+As falhas de integração são convertidas em mensagens controladas pela aplicação.
 
-## 8. Integração com a API SaaS
+## 9. Integração com a API SaaS
 
-O agente utiliza a API SaaS disponibilizada pelo professor para consultar empresas, verificar assinaturas e solicitar créditos adicionais.
+O agente utiliza a API SaaS disponibilizada para consultar empresas, verificar assinaturas e solicitar créditos adicionais.
 
 ### Endpoints utilizados
 
@@ -198,20 +225,20 @@ O agente utiliza a API SaaS disponibilizada pelo professor para consultar empres
 | GET | `/assinaturas/{empresa_id}` | Consultar assinaturas |
 | POST | `/assinaturas/{assinatura_id}/creditos` | Solicitar adição de créditos |
 
-### Exemplo de solicitação à API SaaS
+### Exemplo do corpo enviado para concessão de créditos
 
 ```json
 {
-    "quantidade": 500,
-    "motivo": "Necessidade de créditos adicionais"
+  "quantidade": 500,
+  "motivo": "Necessidade de créditos adicionais"
 }
 ```
 
 A API retorna os dados atualizados da assinatura, incluindo o saldo de créditos.
 
-**Importante:** a operação de adição de créditos modifica os dados da assinatura na plataforma SaaS. Testes de integração com concessões reais devem ser realizados somente com autorização e dados apropriados.
+> **Atenção:** a operação de adição de créditos modifica os dados da assinatura na plataforma SaaS. Testes de integração com concessões reais devem ser realizados somente com autorização e dados apropriados.
 
-## 9. Instalação e configuração
+## 10. Instalação e configuração
 
 ### Pré-requisitos
 
@@ -220,7 +247,7 @@ A API retorna os dados atualizados da assinatura, incluindo o saldo de créditos
 - Docker Desktop.
 - API SaaS do projeto em funcionamento.
 
-### 9.1. Clonar o repositório
+### 10.1. Clonar o repositório
 
 ```bash
 git clone https://github.com/GuilhermeCamargodaSilva/projeto-agente-ia.git
@@ -232,27 +259,27 @@ Acesse a pasta:
 cd projeto-agente-ia
 ```
 
-### 9.2. Criar o ambiente virtual
+### 10.2. Criar o ambiente virtual
 
 ```bash
 python -m venv .venv
 ```
 
-Ativar no Windows:
+Ativar no Windows PowerShell:
 
 ```powershell
 .venv\Scripts\Activate.ps1
 ```
 
-### 9.3. Instalar as dependências
+### 10.3. Instalar as dependências
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-### 9.4. Configurar as variáveis de ambiente
+### 10.4. Configurar as variáveis de ambiente
 
-Crie um arquivo `.env` na raiz do projeto, utilizando o `.env.example` como referência.
+Crie um arquivo `.env` na raiz do projeto utilizando o `.env.example` como referência.
 
 Configure o endereço da API SaaS:
 
@@ -260,13 +287,13 @@ Configure o endereço da API SaaS:
 API_URL=http://localhost:8002
 ```
 
-O projeto utiliza a biblioteca `python-dotenv` para carregar essa configuração automaticamente.
+A biblioteca `python-dotenv` carrega essa configuração automaticamente.
 
 O arquivo `.env` contém configurações locais e não deve ser enviado ao GitHub.
 
-### 9.5. Iniciar a API SaaS
+### 10.5. Iniciar a API SaaS
 
-A API SaaS precisa estar em execução para que o agente consiga realizar consultas e operações.
+A API SaaS precisa estar em execução para que o agente consiga consultar empresas, consultar assinaturas e solicitar créditos.
 
 Na configuração padrão, o endereço utilizado é:
 
@@ -274,9 +301,9 @@ Na configuração padrão, o endereço utilizado é:
 http://localhost:8002
 ```
 
-Caso a API esteja disponível em outro endereço, ajuste a variável `API_URL` no arquivo `.env`.
+Caso a API esteja disponível em outro endereço, ajuste `API_URL` no arquivo `.env`.
 
-## 10. Executando a aplicação
+## 11. Executando a aplicação
 
 Com o ambiente virtual ativado e a API SaaS em funcionamento, execute:
 
@@ -292,7 +319,7 @@ http://127.0.0.1:8000
 
 ### Documentação interativa
 
-O FastAPI disponibiliza a documentação Swagger para visualizar e testar os endpoints:
+O FastAPI disponibiliza a documentação Swagger:
 
 ```text
 http://127.0.0.1:8000/docs
@@ -311,15 +338,17 @@ http://127.0.0.1:8000/docs
 
 ```json
 {
-    "empresa": "Logística Sul",
-    "quantidade": 500,
-    "motivo": "Necessidade de créditos adicionais"
+  "empresa": "Logística Sul",
+  "quantidade": 500,
+  "motivo": "Necessidade de créditos adicionais"
 }
 ```
 
-O agente processa a solicitação e retorna um JSON com o status e a mensagem correspondente.
+O agente processa os dados e retorna um JSON com o status, a mensagem e os campos disponíveis do resultado, incluindo a quantidade de iterações.
 
-## 11. Testes automatizados
+O endpoint recebe os campos estruturados `empresa`, `quantidade` e `motivo`; não recebe uma mensagem livre para interpretação por um LLM.
+
+## 12. Testes automatizados
 
 Os testes foram desenvolvidos utilizando Pytest.
 
@@ -337,24 +366,21 @@ python -m pytest -v
 | 2 | Empresa com assinatura inativa | Solicitação recusada |
 | 3 | Solicitação acima de 3.000 créditos | Solicitação inválida |
 
-Os testes utilizam simulação das respostas da API externa, evitando alterações reais no banco de dados durante sua execução.
+Os testes utilizam ferramentas simuladas, evitando alterações reais no banco de dados durante sua execução.
 
 ### Resultado obtido durante o desenvolvimento
 
 ```text
-============================= test session starts =============================
-collected 3 items
-
 tests/test_agent.py::test_empresa_com_assinatura_ativa PASSED
 tests/test_agent.py::test_empresa_com_assinatura_inativa PASSED
 tests/test_agent.py::test_solicitacao_acima_do_limite PASSED
 
-============================== 3 passed ======================================
+3 passed
 ```
 
-**Resultado:** os três cenários automatizados foram executados e aprovados.
+**Resultado:** os três testes automatizados foram executados e aprovados durante o desenvolvimento.
 
-## 12. Versionamento
+## 13. Versionamento
 
 O desenvolvimento utiliza Git para controle de versões e GitHub para armazenamento do código-fonte.
 
@@ -365,13 +391,21 @@ Foram utilizadas duas branches:
 
 O histórico de commits permite acompanhar a evolução e as alterações realizadas durante o desenvolvimento.
 
-## 13. Considerações finais
+## 14. Limitações e melhorias futuras
 
-O desenvolvimento deste projeto possibilitou aplicar conhecimentos de programação Python, integração entre APIs, validação de dados, tratamento de exceções, testes automatizados e construção de fluxos utilizando LangGraph.
+- Integrar um modelo de linguagem ao fluxo para interpretar solicitações em linguagem natural.
+- Ampliar a cobertura de testes para empresa inexistente, empresa ambígua, API indisponível e tentativas de prompt injection.
+- Implementar autenticação e autorização para proteger o endpoint de concessão de créditos.
+- Aprimorar a proteção contra prompt injection para além de padrões fixos de texto.
+- Adicionar registros estruturados e monitoramento das operações.
 
-A solução demonstra como um agente pode automatizar um processo de negócio, consultar informações externas, aplicar regras de validação e executar operações de forma estruturada.
+## 15. Considerações finais
 
-Além da implementação funcional, o projeto reforça a importância de segurança, organização do código e testes no desenvolvimento de aplicações baseadas em agentes.
+O desenvolvimento deste projeto possibilitou aplicar conhecimentos de Python, integração entre APIs, validação de dados, tratamento de exceções, testes automatizados e construção de fluxos utilizando LangGraph e ferramentas LangChain.
+
+A solução demonstra como um fluxo automatizado pode consultar informações externas, aplicar regras de negócio e solicitar operações de forma estruturada.
+
+O projeto também reforça a importância de segurança, organização do código, controle de execução e testes no desenvolvimento de aplicações baseadas em agentes.
 
 ---
 

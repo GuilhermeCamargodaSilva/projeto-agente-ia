@@ -3,6 +3,8 @@ import os
 
 import httpx
 from dotenv import load_dotenv
+from langchain_core.tools import tool
+from pydantic import BaseModel, Field
 
 load_dotenv()
 
@@ -14,6 +16,36 @@ class ErroIntegracaoAPI(Exception):
     """Erro controlado na comunicação com a API SaaS."""
 
 
+class ConsultarEmpresasInput(BaseModel):
+    nome: str = Field(
+        min_length=2,
+        description="Nome ou parte do nome da empresa."
+    )
+
+
+class ConsultarAssinaturaInput(BaseModel):
+    empresa_id: int = Field(
+        gt=0,
+        description="Identificador numérico da empresa."
+    )
+
+
+class AdicionarCreditosInput(BaseModel):
+    assinatura_id: int = Field(
+        gt=0,
+        description="Identificador da assinatura."
+    )
+    quantidade: int = Field(
+        gt=0,
+        le=3000,
+        description="Quantidade de créditos, entre 1 e 3000."
+    )
+    motivo: str = Field(
+        min_length=5,
+        description="Justificativa para a concessão dos créditos."
+    )
+
+
 def fazer_requisicao(metodo: str, endpoint: str, **kwargs):
     try:
         resposta = httpx.request(
@@ -22,7 +54,6 @@ def fazer_requisicao(metodo: str, endpoint: str, **kwargs):
             timeout=TIMEOUT,
             **kwargs
         )
-
         resposta.raise_for_status()
         return resposta.json()
 
@@ -53,7 +84,9 @@ def fazer_requisicao(metodo: str, endpoint: str, **kwargs):
         )
 
 
+@tool(args_schema=ConsultarEmpresasInput)
 def consultar_empresas(nome: str):
+    """Consulta empresas cadastradas na API SaaS pelo nome."""
     return fazer_requisicao(
         "GET",
         "/empresas",
@@ -61,18 +94,22 @@ def consultar_empresas(nome: str):
     )
 
 
+@tool(args_schema=ConsultarAssinaturaInput)
 def consultar_assinatura(empresa_id: int):
+    """Consulta as assinaturas vinculadas a uma empresa."""
     return fazer_requisicao(
         "GET",
         f"/assinaturas/{empresa_id}"
     )
 
 
+@tool(args_schema=AdicionarCreditosInput)
 def adicionar_creditos(
     assinatura_id: int,
     quantidade: int,
     motivo: str
 ):
+    """Adiciona créditos a uma assinatura na API SaaS."""
     return fazer_requisicao(
         "POST",
         f"/assinaturas/{assinatura_id}/creditos",

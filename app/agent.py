@@ -119,7 +119,9 @@ def validar_solicitacao(estado: EstadoAgente):
 
 def buscar_empresa(estado: EstadoAgente):
     try:
-        empresas = consultar_empresas(estado["empresa"])
+        empresas = consultar_empresas.invoke({
+    "nome": estado["empresa"]
+})
 
         if not empresas:
             return {
@@ -153,7 +155,9 @@ def buscar_empresa(estado: EstadoAgente):
 
 def buscar_assinatura(estado: EstadoAgente):
     try:
-        assinaturas = consultar_assinatura(estado["empresa_id"])
+        assinaturas = consultar_assinatura.invoke({
+    "empresa_id": estado["empresa_id"]
+})
 
         # Confirma que a assinatura pertence à empresa encontrada.
         assinaturas = [
@@ -219,12 +223,11 @@ def buscar_assinatura(estado: EstadoAgente):
 
 def adicionar_creditos_node(estado: EstadoAgente):
     try:
-        resultado = executar_adicao_creditos(
-            assinatura_id=estado["assinatura_id"],
-            quantidade=estado["quantidade"],
-            motivo=estado["motivo"]
-        )
-
+        resultado = executar_adicao_creditos.invoke({
+    "assinatura_id": estado["assinatura_id"],
+    "quantidade": estado["quantidade"],
+    "motivo": estado["motivo"]
+})
         # Utiliza o saldo atualizado retornado pela API.
         saldo_atual = resultado.get(
             "saldo_creditos_api",
@@ -272,12 +275,51 @@ def decidir_assinatura(estado: EstadoAgente):
 
 
 # Construção do grafo.
+
+# Controle de mensagens e iterações dos nós.
+def criar_no_com_contador(nome, funcao):
+    def executar(estado):
+        resultado = funcao(estado)
+
+        mensagens = list(estado.get("messages", []))
+        mensagens.append({
+            "no": nome,
+            "status": resultado.get("status", "em_andamento"),
+            "resposta": resultado.get("resposta", "")
+        })
+
+        return {
+            **resultado,
+            "messages": mensagens,
+            "iteracoes": estado.get("iteracoes", 0) + 1
+        }
+
+    return executar
+
+
+# Construção do grafo.
 grafo = StateGraph(EstadoAgente)
 
-grafo.add_node("validar", validar_solicitacao)
-grafo.add_node("buscar_empresa", buscar_empresa)
-grafo.add_node("buscar_assinatura", buscar_assinatura)
-grafo.add_node("adicionar_creditos", adicionar_creditos_node)
+grafo.add_node(
+    "validar",
+    criar_no_com_contador("validar", validar_solicitacao)
+)
+
+grafo.add_node(
+    "buscar_empresa",
+    criar_no_com_contador("buscar_empresa", buscar_empresa)
+)
+
+grafo.add_node(
+    "buscar_assinatura",
+    criar_no_com_contador("buscar_assinatura", buscar_assinatura)
+)
+
+grafo.add_node(
+    "adicionar_creditos",
+    criar_no_com_contador("adicionar_creditos", adicionar_creditos_node)
+)
+
 
 grafo.add_edge(START, "validar")
 

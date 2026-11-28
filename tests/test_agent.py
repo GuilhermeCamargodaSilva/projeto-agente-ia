@@ -1,13 +1,26 @@
+
 from app import agent
+
+
+class FerramentaSimulada:
+    """Simula uma ferramenta LangChain durante os testes."""
+
+    def __init__(self, funcao):
+        self.funcao = funcao
+
+    def invoke(self, entrada):
+        return self.funcao(**entrada)
 
 
 def simular_empresa(monkeypatch, empresa_id=1, nome="Logística Sul"):
     monkeypatch.setattr(
         agent,
         "consultar_empresas",
-        lambda nome: [
-            {"id": empresa_id, "nome_fantasia": nome}
-        ]
+        FerramentaSimulada(
+            lambda nome: [
+                {"id": empresa_id, "nome_fantasia": nome}
+            ]
+        )
     )
 
 
@@ -17,25 +30,26 @@ def test_empresa_com_assinatura_ativa(monkeypatch):
     monkeypatch.setattr(
         agent,
         "consultar_assinatura",
-        lambda empresa_id: [
-            {
-                "id": 10,
-                "empresa_id": 1,
-                "status": "ATIVA",
-                "saldo_creditos_api": 1200
-            }
-        ]
+        FerramentaSimulada(
+            lambda empresa_id: [
+                {
+                    "id": 10,
+                    "empresa_id": 1,
+                    "status": "ATIVA",
+                    "saldo_creditos_api": 1200
+                }
+            ]
+        )
     )
-
-    def simular_adicao(*args, **kwargs):
-        return {
-            "saldo_creditos_api": 1700
-        }
 
     monkeypatch.setattr(
         agent,
         "executar_adicao_creditos",
-        simular_adicao
+        FerramentaSimulada(
+            lambda **kwargs: {
+                "saldo_creditos_api": 1700
+            }
+        )
     )
 
     estado = {
@@ -52,19 +66,25 @@ def test_empresa_com_assinatura_ativa(monkeypatch):
 
 
 def test_empresa_com_assinatura_inativa(monkeypatch):
-    simular_empresa(monkeypatch, empresa_id=2, nome="TechFlow Soluções")
+    simular_empresa(
+        monkeypatch,
+        empresa_id=2,
+        nome="TechFlow Soluções"
+    )
 
     monkeypatch.setattr(
         agent,
         "consultar_assinatura",
-        lambda empresa_id: [
-            {
-                "id": 11,
-                "empresa_id": 2,
-                "status": "INATIVA",
-                "saldo_creditos_api": 300
-            }
-        ]
+        FerramentaSimulada(
+            lambda empresa_id: [
+                {
+                    "id": 11,
+                    "empresa_id": 2,
+                    "status": "INATIVA",
+                    "saldo_creditos_api": 300
+                }
+            ]
+        )
     )
 
     estado = {
