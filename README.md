@@ -1,5 +1,4 @@
 # Agente de IA para Gestão de Créditos SaaS
-
 **Repositório:** [GuilhermeCamargodaSilva/projeto-agente-ia](https://github.com/GuilhermeCamargodaSilva/projeto-agente-ia)
 
 Projeto desenvolvido como atividade prática do curso SCTech – Trilha de Inteligência Artificial. O objetivo é apoiar a equipe de Customer Success (CS) na consulta de empresas e assinaturas e na concessão controlada de créditos adicionais em uma plataforma SaaS.
@@ -420,9 +419,21 @@ No desenvolvimento, foram executados testes para:
 
 Registre abaixo os resultados atualizados após executar `python -m pytest -v`:
 
+### Resultado dos testes automatizados
+
+Os testes foram executados com o comando `python -m pytest -v`.
+
+**Resultado: 3 testes aprovados, sem falhas.**
+
 ```text
-[INSERIR AQUI A SAÍDA REAL DO PYTEST]
+tests/test_agent.py::test_empresa_com_assinatura_ativa PASSED
+tests/test_agent.py::test_empresa_com_assinatura_inativa PASSED
+tests/test_agent.py::test_solicitacao_acima_do_limite PASSED
+
+============================== 3 passed in 2.41s ==============================
 ```
+
+Os testes verificam o fluxo com assinatura ativa, o bloqueio de assinatura inativa e a rejeição de solicitações acima do limite de 3.000 créditos.
 
 ### Evidências para a entrega
 
