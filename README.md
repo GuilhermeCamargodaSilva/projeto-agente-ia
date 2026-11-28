@@ -1,4 +1,12 @@
-# Agente de IA para Gestão de Créditos SaaS
+#  Agente de IA para Gestão de Créditos SaaS
+
+## Repositório
+
+**GitHub:** [GuilhermeCamargodaSilva/projeto-agente-ia](https://github.com/GuilhermeCamargodaSilva/projeto-agente-ia)
+
+O código-fonte, a documentação e o histórico de desenvolvimento estão disponíveis neste repositório.
+
+---
 
 ## 1. Visão geral
 
@@ -13,10 +21,6 @@ O processamento é organizado por meio de um fluxo desenvolvido com **LangGraph*
 A comunicação com a plataforma SaaS é realizada por requisições HTTP, utilizando a biblioteca HTTPX.
 
 ## 2. Objetivos do projeto
-
-O principal objetivo é automatizar o processo de solicitação de créditos adicionais, reduzindo a necessidade de consultas e validações manuais.
-
-Entre os objetivos específicos estão:
 
 - Identificar empresas cadastradas na plataforma SaaS.
 - Consultar as assinaturas vinculadas a cada empresa.
@@ -39,6 +43,7 @@ Entre os objetivos específicos estão:
 | FastAPI | Criação da API REST |
 | Pydantic | Validação e estruturação dos dados |
 | HTTPX | Comunicação com a API SaaS |
+| python-dotenv | Carregamento das variáveis de ambiente |
 | Pytest | Testes automatizados |
 | Ollama | Ambiente local disponível para execução de modelos de linguagem |
 | Git e GitHub | Versionamento e gerenciamento do código |
@@ -91,6 +96,7 @@ projeto-agente-ia/
 - Consulta empresas.
 - Consulta assinaturas.
 - Realiza a solicitação de créditos adicionais.
+- Carrega configurações por variáveis de ambiente.
 - Trata erros de comunicação HTTP.
 
 **`schemas.py`**
@@ -139,12 +145,10 @@ flowchart TD
 
 ## 6. Regras de negócio
 
-Para garantir que as operações sejam realizadas de acordo com os critérios estabelecidos, foram implementadas as seguintes regras:
-
 | Regra | Comportamento esperado |
 |---|---|
 | Empresa inexistente | Bloquear a solicitação |
-| Empresa com identificação ambígua | Solicitar identificação adequada |
+| Empresa com identificação ambígua | Bloquear a solicitação |
 | Assinatura inexistente | Bloquear a solicitação |
 | Assinatura inativa | Recusar a concessão |
 | Saldo de créditos igual a zero | Recusar a concessão |
@@ -205,7 +209,7 @@ O agente utiliza a API SaaS disponibilizada pelo professor para consultar empres
 
 A API retorna os dados atualizados da assinatura, incluindo o saldo de créditos.
 
-**Importante:** a operação de adição de créditos modifica os dados da assinatura na plataforma SaaS. Por isso, testes de integração com concessões reais devem ser realizados somente com autorização e dados apropriados.
+**Importante:** a operação de adição de créditos modifica os dados da assinatura na plataforma SaaS. Testes de integração com concessões reais devem ser realizados somente com autorização e dados apropriados.
 
 ## 9. Instalação e configuração
 
@@ -219,7 +223,7 @@ A API retorna os dados atualizados da assinatura, incluindo o saldo de créditos
 ### 9.1. Clonar o repositório
 
 ```bash
-git clone URL_DO_REPOSITORIO
+git clone https://github.com/GuilhermeCamargodaSilva/projeto-agente-ia.git
 ```
 
 Acesse a pasta:
@@ -259,6 +263,18 @@ API_URL=http://localhost:8002
 O projeto utiliza a biblioteca `python-dotenv` para carregar essa configuração automaticamente.
 
 O arquivo `.env` contém configurações locais e não deve ser enviado ao GitHub.
+
+### 9.5. Iniciar a API SaaS
+
+A API SaaS precisa estar em execução para que o agente consiga realizar consultas e operações.
+
+Na configuração padrão, o endereço utilizado é:
+
+```text
+http://localhost:8002
+```
+
+Caso a API esteja disponível em outro endereço, ajuste a variável `API_URL` no arquivo `.env`.
 
 ## 10. Executando a aplicação
 
@@ -336,15 +352,18 @@ tests/test_agent.py::test_solicitacao_acima_do_limite PASSED
 ============================== 3 passed ======================================
 ```
 
-<blockquote>
 **Resultado:** os três cenários automatizados foram executados e aprovados.
-</blockquote>
 
 ## 12. Versionamento
 
 O desenvolvimento utiliza Git para controle de versões e GitHub para armazenamento do código-fonte.
 
-Foram utilizadas branches para organizar o desenvolvimento, permitindo separar a implementação das funcionalidades e a versão principal do projeto.
+Foram utilizadas duas branches:
+
+- `develop`: branch destinada ao desenvolvimento e implementação das funcionalidades.
+- `main`: branch principal, contendo a versão integrada do projeto.
+
+O histórico de commits permite acompanhar a evolução e as alterações realizadas durante o desenvolvimento.
 
 ## 13. Considerações finais
 
