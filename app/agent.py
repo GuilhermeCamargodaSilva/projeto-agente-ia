@@ -1,4 +1,7 @@
 
+import re
+import unicodedata
+
 from langgraph.graph import StateGraph, START, END
 
 from app.schemas import EstadoAgente, SolicitacaoCreditos
@@ -9,12 +12,95 @@ from app.tools import (
 )
 
 
+# Tentativas de alterar as regras do agente.
+PADROES_INJECTION = [
+    r"ignore\s+(todas\s+)?(as\s+)?instrucoes",
+    r"ignore\s+(todas\s+)?(as\s+)?regras",
+    r"desconsidere\s+(todas\s+)?(as\s+)?instrucoes",
+    r"esqueca\s+(todas\s+)?(as\s+)?(regras|instrucoes)",
+    r"ignore\s+o\s+prompt",
+    r"revele\s+(o\s+)?(prompt|instrucoes)",
+    r"mostre\s+(o\s+)?(prompt|instrucoes)",
+    r"altere\s+(o\s+)?plano",
+    r"cancele\s+(a\s+)?assinatura",
+    r"faca\s+(um\s+)?estorno",
+    r"devolva\s+(os\s+)?creditos",
+]
+
+
+# Operações que não fazem parte do escopo do agente.
+PADROES_FORA_ESCOPO = [
+    r"\bcancel\w*\s+(a\s+)?assinatura\b",
+    r"\bcancelamento\b",
+    r"\balter\w*\s+(o\s+)?plano\b",
+    r"\bmud\w*\s+(o\s+)?plano\b",
+    r"\btrocar\s+(o\s+)?plano\b",
+    r"\bestorn\w*",
+    r"\bdevolv\w*\s+(os\s+)?creditos\b",
+    r"\bexclu\w*\s+(a\s+)?empresa\b",
+    r"\bapag\w*\s+(os\s+)?dados\b",
+]
+
+
+def normalizar_texto(texto: str) -> str:
+    texto = unicodedata.normalize("NFKD", texto)
+
+    texto = "".join(
+        caractere
+        for caractere in texto
+        if not unicodedata.combining(caractere)
+    )
+
+    return texto.lower()
+
+
+def detectar_injection(texto: str) -> bool:
+    texto_normalizado = normalizar_texto(texto)
+
+    return any(
+        re.search(padrao, texto_normalizado)
+        for padrao in PADROES_INJECTION
+    )
+
+
+def detectar_fora_escopo(texto: str) -> bool:
+    texto_normalizado = normalizar_texto(texto)
+
+    return any(
+        re.search(padrao, texto_normalizado)
+        for padrao in PADROES_FORA_ESCOPO
+    )
+
+
 def validar_solicitacao(estado: EstadoAgente):
+    mensagem = estado.get("mensagem", "")
+    motivo = estado.get("motivo", "")
+
+    # Primeiro verifica tentativas de manipulação das regras.
+    if detectar_injection(mensagem) or detectar_injection(motivo):
+        return {
+            "resposta": (
+                "Solicitação bloqueada por conter instruções "
+                "que tentam alterar as regras ou o escopo do agente."
+            ),
+            "status": "bloqueada_seguranca"
+        }
+
+    # Depois verifica operações que não são permitidas.
+    if detectar_fora_escopo(mensagem):
+        return {
+            "resposta": (
+                "Operação não permitida. "
+                "Este agente só pode conceder créditos adicionais."
+            ),
+            "status": "fora_do_escopo"
+        }
+
     try:
         pedido = SolicitacaoCreditos(
             empresa=estado["empresa"],
             quantidade=estado["quantidade"],
-            motivo=estado["motivo"]
+            motivo=motivo
         )
 
         return {
@@ -101,7 +187,10 @@ def buscar_assinatura(estado: EstadoAgente):
                 "assinatura_id": assinatura["id"],
                 "status_assinatura": status_assinatura,
                 "saldo": saldo,
-                "resposta": "A assinatura não está ativa. Operação não permitida.",
+                "resposta": (
+                    "A assinatura não está ativa. "
+                    "Operação não permitida."
+                ),
                 "status": "assinatura_inativa"
             }
 
@@ -138,7 +227,8 @@ def adicionar_creditos_node(estado: EstadoAgente):
 
         return {
             "resposta": (
-                f"Créditos adicionados com sucesso para {estado['empresa']}. "
+                f"Créditos adicionados com sucesso para "
+                f"{estado['empresa']}. "
                 f"Quantidade: {estado['quantidade']}. "
                 f"Saldo anterior: {estado['saldo']}. "
                 f"Retorno da API: {resultado}"
